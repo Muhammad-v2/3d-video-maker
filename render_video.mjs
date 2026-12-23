@@ -6,7 +6,7 @@ import { chromium } from 'playwright';
 const WIDTH = 1080;
 const HEIGHT = 1920;
 const FPS = 30;
-const DURATION = 30.0;
+const DURATION = JSON.parse(fs.readFileSync('scenes.json', 'utf8')).totalDuration || 30.0;
 const TOTAL_FRAMES = Math.round(DURATION * FPS);
 
 const ROOT = process.cwd();

@@ -54,7 +54,6 @@ def send_video(video_path: str, caption: str):
     add_field("caption", caption[:1020])
     add_field("width", "1080")
     add_field("height", "1920")
-    add_field("duration", "30")
     add_field("supports_streaming", "true")
 
     with open(video_path, "rb") as f:
@@ -97,7 +96,7 @@ def main():
         send_message(msg)
         return
 
-    caption = "🎬 Готово! Твой 30-секундный Short."
+    caption = "🎬 Готово! Твой Short."
     if os.path.exists("scenes.json"):
         try:
             with open("scenes.json", "r", encoding="utf-8") as f:

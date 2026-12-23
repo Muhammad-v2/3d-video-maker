@@ -72,6 +72,7 @@ GEMINI_SYSTEM_PROMPT = """Ты сценарист вирусных YouTube Short
 }
 Правила:
 - Ровно 5 сцен, суммарно на 28-30 секунд речи (каждая фраза 9-14 слов, динамично и без воды).
+- Первая фраза — резкий хук, который не даёт пролистнуть. Конкретные факты, имена, даты и цифры, короткие предложения, восклицания и вопросы.
 - Разрешённые values для "character": "young", "ceo", "mars".
 - Разрешённые values для "mood": "happy", "confident", "panic", "hero", "wave".
 - Разрешённые values для "theme": "retro_room", "neon_city", "crisis_storm", "rocket_launch", "mars_finale".
@@ -98,7 +99,7 @@ def extract_json(raw: str) -> dict:
 
 
 def call_gemini(prompt: str, api_key: str) -> dict:
-    models = ["gemini-2.0-flash", "gemini-2.5-flash", "gemini-1.5-flash"]
+    models = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-flash-lite-latest"]
     payload = {
         "contents": [
             {
@@ -255,6 +256,8 @@ def main():
     else:
         print("[INFO] GEMINI_API_KEY not set — using built-in template script.")
 
+    if payload is None and not is_elon_topic(prompt):
+        raise SystemExit("[ERROR] Сценарий не создан: проверь GEMINI_API_KEY и ответ Gemini выше")
     if payload is None:
         payload = fallback_payload(prompt)
 
