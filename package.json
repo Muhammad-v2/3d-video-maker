@@ -1,0 +1,12 @@
+{
+  "name": "elon-musk-3d-short",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "render": "node render_video.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.1"
+  }
+}
