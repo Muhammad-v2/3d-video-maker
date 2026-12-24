@@ -1,11 +1,12 @@
 import json
 import os
 import re
+import time
 import urllib.error
 import urllib.request
 
 SYSTEM = """Ты сценарист вирусных YouTube Shorts на русском. Сделай ролик по теме пользователя: 10-12 коротких сцен.
-Первая фраза - резкий хук. Только конкретные проверенные факты, имена, даты, цифры. Последняя сцена - призыв подписаться.
+Первая фраза - резкий хук. Только конкретные проверенные факты, имена, даты, цифры. Если в теме заложено неверное утверждение, не подтверждай его, а объясни, как на самом деле по данным науки. Последняя сцена - призыв подписаться.
 Верни только JSON: {"title": str, "scenes": [{"text": str, "visual": str, "place": str, "mood": str, "sticker": str, "icon": str, "icon2": str, "big": str, "items": [str]}]}
 text: 5-10 слов для озвучки. visual: hero|phone|window|cards|number|path (не повторяй два раза подряд, выбирай по смыслу).
 place: room|office|street|night|stage|nature|space. mood: neutral|happy|shock|sad|think|point.
@@ -26,7 +27,7 @@ def extract_json(raw: str) -> dict:
 
 
 def call_gemini(prompt: str, api_key: str) -> dict:
-    models = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-flash-lite-latest"]
+    models = ["gemini-flash-latest", "gemini-3.5-flash-lite", "gemini-flash-lite-latest"]
     payload = {
         "contents": [
             {
@@ -43,29 +44,34 @@ def call_gemini(prompt: str, api_key: str) -> dict:
     }
     data = json.dumps(payload).encode("utf-8")
     last_err = None
-    for model in models:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
-        req = urllib.request.Request(
-            url,
-            data=data,
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
-        try:
-            with urllib.request.urlopen(req, timeout=90) as resp:
-                body = json.loads(resp.read().decode("utf-8"))
-            text = body["candidates"][0]["content"]["parts"][0]["text"]
-            parsed = extract_json(text)
-            if isinstance(parsed.get("scenes"), list) and len(parsed["scenes"]) >= 8:
-                print(f"[OK] Script generated via {model}")
-                return parsed
-        except urllib.error.HTTPError as e:
-            err_body = e.read().decode("utf-8", errors="ignore")[:300]
-            last_err = f"{model}: HTTP {e.code} {err_body}"
-            print(f"[WARN] {last_err}")
-        except Exception as e:
-            last_err = f"{model}: {e}"
-            print(f"[WARN] {last_err}")
+    for attempt in range(5):
+        if attempt:
+            wait = 20 * attempt
+            print(f"[INFO] Gemini перегружен, повтор через {wait} с")
+            time.sleep(wait)
+        for model in models:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+            req = urllib.request.Request(
+                url,
+                data=data,
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=90) as resp:
+                    body = json.loads(resp.read().decode("utf-8"))
+                text = body["candidates"][0]["content"]["parts"][0]["text"]
+                parsed = extract_json(text)
+                if isinstance(parsed.get("scenes"), list) and len(parsed["scenes"]) >= 8:
+                    print(f"[OK] Script generated via {model}")
+                    return parsed
+            except urllib.error.HTTPError as e:
+                err_body = e.read().decode("utf-8", errors="ignore")[:300]
+                last_err = f"{model}: HTTP {e.code} {err_body}"
+                print(f"[WARN] {last_err}")
+            except Exception as e:
+                last_err = f"{model}: {e}"
+                print(f"[WARN] {last_err}")
     raise RuntimeError(f"All Gemini models failed: {last_err}")
 
 
