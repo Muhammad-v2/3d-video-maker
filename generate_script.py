@@ -1,14 +1,15 @@
 import json
 import os
+import random
 import re
 import time
 import urllib.error
 import urllib.request
 
 SYSTEM = """Ты сценарист вирусных YouTube Shorts на русском. Сделай ролик по теме пользователя: 10-12 коротких сцен.
-Первая фраза - резкий хук. Только конкретные проверенные факты, имена, даты, цифры. Если в теме заложено неверное утверждение, не подтверждай его, а объясни, как на самом деле по данным науки. Последняя сцена - призыв подписаться.
+Расскажи это как историю одного героя: проблема, что он пробовал, поворот, решение, вывод. Простой разговорный язык, короткие фразы. Первая фраза - резкий хук. Больше кадров hero и duo (duo - разговор двух людей). Только конкретные проверенные факты, имена, даты, цифры. Если в теме заложено неверное утверждение, не подтверждай его, а объясни, как на самом деле по данным науки. Последняя сцена - призыв подписаться.
 Верни только JSON: {"title": str, "scenes": [{"text": str, "visual": str, "place": str, "mood": str, "sticker": str, "icon": str, "icon2": str, "big": str, "items": [str]}]}
-text: 5-10 слов для озвучки. visual: hero|phone|window|cards|number|path (не повторяй два раза подряд, выбирай по смыслу).
+text: 5-10 слов для озвучки. visual: hero|duo|phone|window|cards|number|path (не повторяй два раза подряд, выбирай по смыслу).
 place: room|office|street|night|stage|nature|space. mood: neutral|happy|shock|sad|think|point.
 sticker: 1-3 слова. icon, icon2: по одному эмодзи по смыслу. big: число или короткое слово для visual=number.
 items: 2-3 пункта по 1-2 слова для phone, window, cards, path."""
@@ -88,6 +89,7 @@ def main():
         s["id"] = i
         s["items"] = [str(v) for v in (s.get("items") or [])][:3]
     data["scenes"], data["prompt"] = scenes, prompt
+    data["seed"] = random.randrange(1, 10**6)
     data.setdefault("title", prompt)
     with open("scenes.json", "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
