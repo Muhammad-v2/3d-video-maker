@@ -1,5 +1,6 @@
 import asyncio
 import json
+import random
 import math
 import os
 import shutil
@@ -27,7 +28,7 @@ def load_scenes():
     ]
 
 
-async def edge_tts_generate(text: str, out_path: str, voice: str, rate: str = "+18%"):
+async def edge_tts_generate(text: str, out_path: str, voice: str, rate: str = "+8%"):
     """Saves speech and returns real word timings [{w, s, e}] in seconds."""
     import edge_tts
     com = edge_tts.Communicate(text, voice=voice, rate=rate, boundary="WordBoundary")
@@ -65,32 +66,29 @@ def gtts_fallback(text: str, out_path: str):
     return len(data)
 
 
-def generate_bg_music(out_wav: str, duration: float = 30.0, sr: int = 44100):
-    """Synthesizes a subtle upbeat synthwave arpeggio + soft bass bed."""
-    notes = [220.0, 261.63, 329.63, 392.0, 329.63, 261.63, 196.0, 246.94]
-    mars_notes = [293.66, 369.99, 440.0, 587.33]
-    total_samples = int(duration * sr)
-    step_dur = 0.28
-
+def generate_bg_music(out_wav: str, duration: float = 30.0, sr: int = 44100, hits=()):
+    """Quiet music, different every time, plus a pop on each scene change."""
+    base = random.choice([196.0, 220.0, 246.94, 261.63, 293.66])
+    ratios = [1, 1.25, 1.5, 2, 1.125, 1.667]
+    seq = [base * random.choice(ratios) for _ in range(8)]
+    step = random.uniform(0.24, 0.34)
+    buf = []
+    for i in range(int(duration * sr)):
+        t = i / sr
+        lt = t % step
+        v = math.exp(-lt * 7) * 0.06 * math.sin(2 * math.pi * seq[int(t / step) % 8] * t)
+        buf.append(v * min(1.0, t / 0.5) * min(1.0, max(0.0, duration - t)))
+    for h in hits:
+        for i in range(int(0.09 * sr)):
+            j = int(h * sr) + i
+            if j < len(buf):
+                t = i / sr
+                buf[j] += 0.3 * math.exp(-t * 45) * math.sin(2 * math.pi * (500 * t + 2500 * t * t))
     with wave.open(out_wav, "w") as wf:
         wf.setnchannels(1)
         wf.setsampwidth(2)
         wf.setframerate(sr)
-        frames = bytearray()
-        for i in range(total_samples):
-            t = i / sr
-            step = int(t / step_dur)
-            local_t = t - step * step_dur
-            env = math.exp(-local_t * 6.5) * 0.14
-            seq = mars_notes if t >= 24.0 else notes
-            freq = seq[step % len(seq)]
-            val = env * math.sin(2.0 * math.pi * freq * t)
-            if t < 12.0 or t >= 18.0:
-                val += (math.exp(-local_t * 5.0) * 0.08) * math.sin(2.0 * math.pi * (freq * 0.5) * t)
-            fade = min(1.0, t / 0.8) * min(1.0, max(0.0, (duration - t) / 1.2))
-            sample = max(-1.0, min(1.0, val * fade))
-            frames.extend(struct.pack("<h", int(sample * 32767)))
-        wf.writeframes(frames)
+        wf.writeframes(b"".join(struct.pack("<h", int(max(-1, min(1, v)) * 32767)) for v in buf))
 
 
 def probe_duration(path: str) -> float:
@@ -152,8 +150,9 @@ async def main():
     with open(lst, "w") as f:
         f.write("\n".join(parts))
     subprocess.check_call(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", lst,
-                           "-c", "copy", os.path.join(AUDIO_DIR, "voice.wav")])
-    generate_bg_music(os.path.join(AUDIO_DIR, "bg_music.wav"), duration=cursor)
+                           "-af", "highpass=f=80,equalizer=f=250:t=q:w=1:g=-3,equalizer=f=3500:t=q:w=1:g=3,treble=g=2:f=8000",
+                           os.path.join(AUDIO_DIR, "voice.wav")])
+    generate_bg_music(os.path.join(AUDIO_DIR, "bg_music.wav"), duration=cursor, hits=[s["start"] for s in data["scenes"][1:]])
     print(f"[OK] Total duration: {cursor:.2f}s")
 
 
