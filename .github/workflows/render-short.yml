@@ -3,6 +3,12 @@ name: Render 3D Short MP4 & Send to Telegram
 on:
   workflow_dispatch:
     inputs:
+      extra:
+        type: string
+        default: '{}'
+      options:
+        type: string
+        default: '0,1,0,0'
       prompt:
         description: "Тема или идея ролика (на русском)"
         required: false
@@ -53,6 +59,9 @@ jobs:
         env:
           SHORT_PROMPT: ${{ inputs.prompt || 'История Илона Маска' }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          SHORT_OPTIONS: ${{ inputs.options }}
+          SHORT_EXTRA: ${{ inputs.extra }}
         run: python3 generate_script.py
 
       - name: Generate Russian Neural Voiceover & BG Music
