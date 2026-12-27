@@ -119,15 +119,18 @@ async def main():
 
     for i, sc in enumerate(data["scenes"]):
         out_path = os.path.join(AUDIO_DIR, f"scene{i+1}.mp3")
-        words = []
-        try:
-            words = await edge_tts_generate(sc["text"], out_path, voice)
-            if os.path.getsize(out_path) < 1000:
-                raise RuntimeError("Empty audio file")
-        except Exception as e:
-            print(f"[WARN] edge-tts failed, using Google TTS: {e}")
-            words = []
-            gtts_fallback(sc["text"], out_path)
+        # one voice for the whole video: retry, never switch to another engine
+        for attempt in range(5):
+            try:
+                words = await edge_tts_generate(sc["text"], out_path, voice)
+                if os.path.getsize(out_path) < 1000:
+                    raise RuntimeError("Empty audio file")
+                break
+            except Exception as e:
+                print(f"[WARN] edge-tts, попытка {attempt+1}: {e}")
+                if attempt == 4:
+                    raise SystemExit(f"Голос {voice} не отвечает, попробуй другой")
+                await asyncio.sleep(3 * (attempt + 1))
         dur = probe_duration(out_path)
         if not words:
             words = even_words(sc["text"], dur)
@@ -153,6 +156,8 @@ async def main():
                            "-af", "highpass=f=80,equalizer=f=250:t=q:w=1:g=-3,equalizer=f=3500:t=q:w=1:g=3,treble=g=2:f=8000",
                            os.path.join(AUDIO_DIR, "voice.wav")])
     generate_bg_music(os.path.join(AUDIO_DIR, "bg_music.wav"), duration=cursor, hits=[s["start"] for s in data["scenes"][1:]])
+    if data.get("music") == "off":
+        subprocess.check_call(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-t", f"{cursor:.3f}", os.path.join(AUDIO_DIR, "bg_music.wav")])
     print(f"[OK] Total duration: {cursor:.2f}s")
 
 

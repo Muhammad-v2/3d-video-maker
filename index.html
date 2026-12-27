@@ -74,7 +74,7 @@ window.__renderFrame=t=>{const S=D.scenes;let i=S.findIndex(s=>t>=s.start&&t<s.e
  if(cur){const s=cur.map(q=>q.w.toUpperCase());let a=0;cur.forEach((q,k)=>{if(t>=q.s)a=k});
   let size=92;x.font=`900 ${size}px ${F}`;let ws=s.map(v=>x.measureText(v+' ').width),sum=ws.reduce((p,q)=>p+q,0);if(sum>960){size*=960/sum;ws=ws.map(v=>v*960/sum);sum=960}
   let px=540-sum/2;x.save();x.font=`900 ${size}px ${F}`;x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';
-  s.forEach((v,k)=>{const cx=px+ws[k]/2;px+=ws[k];x.shadowColor='rgba(0,0,0,.7)';x.shadowBlur=10;x.shadowOffsetY=10;x.lineWidth=26;x.strokeStyle='#111';x.strokeText(v,cx,1610);x.shadowColor='transparent';x.fillStyle=k==a?['#ffd84d','#7df0c4'][i%2]:'#fff';x.fillText(v,cx,1610)});x.restore()}
+  s.forEach((v,k)=>{const cx=px+ws[k]/2;px+=ws[k];x.shadowColor='rgba(0,0,0,.7)';x.shadowBlur=10;x.shadowOffsetY=10;x.lineWidth=26;x.strokeStyle='#111';x.strokeText(v,cx,1610);x.shadowColor='transparent';x.fillStyle=k==a?['#ffd84d','#7df0c4','#ff6fa0'][D.color||0]:'#fff';x.fillText(v,cx,1610)});x.restore()}
  if(i==S.length-1)for(let k=0;k<90;k++){x.fillStyle=hsl(k*47,80,60);x.fillRect((k*263)%1080,(k*151+t*(250+k%5*60))%1920,16,28)}
 };
 </script></body></html>

@@ -106,6 +106,12 @@ def main():
         except Exception:
             pass
     send_video(VIDEO_PATH, caption)
+    yt = data.get("yt") if os.path.exists("scenes.json") else None
+    if yt:
+        tags = " ".join("#" + str(h).lstrip("#").replace(" ", "") for h in yt.get("hashtags", []))
+        send_message("📝 Названия:\n" + "\n".join(f"• {t}" for t in yt.get("titles", [])))
+        send_message(f"{yt.get('description', '')}\n\n{tags} #Shorts"[:4000])
+        send_message("🏷 Теги: " + ", ".join(map(str, yt.get("tags", [])))[:4000])
 
 
 if __name__ == "__main__":
